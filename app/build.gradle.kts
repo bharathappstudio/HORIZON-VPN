@@ -40,6 +40,19 @@ android {
 }
 
 dependencies {
+
+    implementation("com.google.android.gms:play-services-auth:21.1.1")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+    // ✅ MERGED: Forced Alpha version for ContainedLoadingIndicator
+    // This overrides the BOM for Material3 specifically so your new UI works.
+    implementation("androidx.compose.material3:material3:1.4.0-alpha05")
+    implementation("androidx.compose.material:material-icons-extended")
+
+
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
