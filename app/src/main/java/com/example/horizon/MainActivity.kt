@@ -158,7 +158,7 @@ fun BlackLoginUI(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = R.drawable.bb),
+            painter = painterResource(id = R.drawable.b1),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
