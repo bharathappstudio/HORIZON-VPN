@@ -185,7 +185,7 @@ fun HelloWorld() {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "H O R I Z O N",
+                    text = "",
                     fontSize = 12.sp,
                     color = white,
                     fontFamily = FontFamily.Monospace,
