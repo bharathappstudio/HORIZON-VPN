@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 
 // --- MODERN M3 REFINED PALETTE ---
 val CardPeach = Color(0xFFFFECB3)
-val AccentBrown = Color(0xFF8D5B41)
+val AccentBrown = Color(0xCCFFCC80)
 val TextDark = Color(0xCC2D2724)
 val TextSub = Color(0xFF756B67)
 
@@ -268,8 +268,8 @@ fun ModernBackupRow(
     }
 
     val googleColors = listOf(
-        Color(0xFF7E57C2), Color(0xFFEF5350), Color(0xFFFFEE58),
-        Color(0xFF5C6BC0), Color(0xFF66BB6A)
+        Color(0xFF8AB4F8), Color(0xFFF28B82), Color(0xFFFDD663),
+        Color(0xFF81C995), Color(0xFF669DF6)
     )
 
     var colorIndex1 by remember { mutableIntStateOf(0) }
