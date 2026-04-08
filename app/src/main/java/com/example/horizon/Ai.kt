@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -66,98 +67,9 @@ class Ai : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HelloWorld() {
-    val context = androidx.compose.ui.platform.LocalContext.current
     val white = Color(0xFFFFFFFF)
-    val scope = rememberCoroutineScope()
-
-    var adguardState by remember { mutableStateOf("Disconnected") }
-    var cloudflareState by remember { mutableStateOf("Disconnected") }
-    var pendingVpnType by remember { mutableStateOf("") }
-
-    val vpnLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            scope.launch {
-                if (pendingVpnType == "Adguard") {
-                    adguardState = "Connecting"
-                    cloudflareState = "Disconnected"
-
-                    val serviceIntent = Intent(context, MyVpnService::class.java).apply {
-                        putExtra("dns1", "94.140.14.14")
-                        putExtra("dns2", "94.140.15.15")
-                    }
-                    context.startService(serviceIntent)
-
-                    delay(2000)
-                    adguardState = "Connected"
-                } else if (pendingVpnType == "Cloudflare") {
-                    cloudflareState = "Connecting"
-                    adguardState = "Disconnected"
-
-                    val serviceIntent = Intent(context, MyVpnService::class.java).apply {
-                        putExtra("dns1", "1.1.1.1")
-                        putExtra("dns2", "1.0.0.1")
-                    }
-                    context.startService(serviceIntent)
-
-                    delay(2000)
-                    cloudflareState = "Connected"
-                }
-                pendingVpnType = ""
-            }
-        } else {
-            pendingVpnType = ""
-        }
-    }
-
-    fun startVpnConnection(type: String) {
-        val intent = VpnService.prepare(context)
-        if (intent != null) {
-            pendingVpnType = type
-            vpnLauncher.launch(intent)
-        } else {
-            scope.launch {
-                if (type == "Adguard") {
-                    adguardState = "Connecting"
-                    cloudflareState = "Disconnected"
-                    
-                    val serviceIntent = Intent(context, MyVpnService::class.java).apply {
-                        putExtra("dns1", "94.140.14.14")
-                        putExtra("dns2", "94.140.15.15")
-                    }
-                    context.startService(serviceIntent)
-                    
-                    delay(2000)
-                    adguardState = "Connected"
-                } else {
-                    cloudflareState = "Connecting"
-                    adguardState = "Disconnected"
-                    
-                    val serviceIntent = Intent(context, MyVpnService::class.java).apply {
-                        putExtra("dns1", "1.1.1.1")
-                        putExtra("dns2", "1.0.0.1")
-                    }
-                    context.startService(serviceIntent)
-                    
-                    delay(2000)
-                    cloudflareState = "Connected"
-                }
-            }
-        }
-    }
-
-    fun stopVpnConnection() {
-        val serviceIntent = Intent(context, MyVpnService::class.java).apply {
-            action = MyVpnService.ACTION_DISCONNECT
-        }
-        context.startService(serviceIntent)
-        adguardState = "Disconnected"
-        cloudflareState = "Disconnected"
-    }
 
     // Layout
     Box(modifier = Modifier.fillMaxSize()) {
@@ -196,57 +108,134 @@ fun HelloWorld() {
             }
 
             // --- BOTTOM SHEET UI ---
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                    .background(Color.White)
-                    .padding(horizontal = 24.dp, vertical = 26.dp)
-            ) {
-                Spacer(modifier = Modifier.height(5.dp))
+            VpnContent()
+        }
+    }
+}
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    ModernBackupRow(
-                        icon = Icons.Default.CloudUpload,
-                        title = "Adguard VPN",
-                        subtitle = when (adguardState) {
-                            "Connected" -> "Connected • Secure"
-                            "Connecting" -> "Connecting..."
-                            else -> "Enhance your Digital Privacy"
-                        },
-                        isTop = true,
-                        isOn = adguardState != "Disconnected",
-                        onClick = {
-                            if (adguardState == "Disconnected") {
-                                startVpnConnection("Adguard")
-                            } else {
-                                stopVpnConnection()
-                            }
-                        }
-                    )
-                    ModernBackupRow(
-                        icon = Icons.Default.CloudDownload,
-                        title = "Cloudflare VPN",
-                        subtitle = when (cloudflareState) {
-                            "Connected" -> "Connected • Secure"
-                            "Connecting" -> "Connecting..."
-                            else -> "Enhanced Privacy"
-                        },
-                        isBottom = true,
-                        isOn = cloudflareState != "Disconnected",
-                        onClick = {
-                            if (cloudflareState == "Disconnected") {
-                                startVpnConnection("Cloudflare")
-                            } else {
-                                stopVpnConnection()
-                            }
-                        }
-                    )
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun VpnContent() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var adguardState by remember { mutableStateOf("Disconnected") }
+    var pendingVpnType by remember { mutableStateOf("") }
+
+    val vpnLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            scope.launch {
+                if (pendingVpnType == "Adguard") {
+                    adguardState = "Connecting"
+
+                    val serviceIntent = Intent(context, MyVpnService::class.java).apply {
+                        putExtra("dns1", "94.140.14.14")
+                        putExtra("dns2", "94.140.15.15")
+                    }
+                    context.startService(serviceIntent)
+
+                    delay(2000)
+                    adguardState = "Connected"
+                }
+                pendingVpnType = ""
+            }
+        } else {
+            pendingVpnType = ""
+        }
+    }
+
+    fun startVpnConnection(type: String) {
+        val intent = VpnService.prepare(context)
+        if (intent != null) {
+            pendingVpnType = type
+            vpnLauncher.launch(intent)
+        } else {
+            scope.launch {
+                if (type == "Adguard") {
+                    adguardState = "Connecting"
+                    
+                    val serviceIntent = Intent(context, MyVpnService::class.java).apply {
+                        putExtra("dns1", "94.140.14.14")
+                        putExtra("dns2", "94.140.15.15")
+                    }
+                    context.startService(serviceIntent)
+                    
+                    delay(2000)
+                    adguardState = "Connected"
                 }
             }
         }
     }
+
+    fun stopVpnConnection() {
+        val serviceIntent = Intent(context, MyVpnService::class.java).apply {
+            action = MyVpnService.ACTION_DISCONNECT
+        }
+        context.startService(serviceIntent)
+        adguardState = "Disconnected"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+            .background(Color.White)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 26.dp)
+        ) {
+            if (adguardState != "Disconnected") {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .width(180.dp) // Control your width here
+                        .height(8.dp) // Control your thickness here
+                        .clip(RoundedCornerShape(1000.dp))
+                        .align(Alignment.CenterHorizontally), // This centers it
+                    color = AccentBrown,
+                    trackColor = CardPeach.copy(alpha = 0.3f),
+                    strokeCap = StrokeCap.Round
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+            Spacer(modifier = Modifier.height(5.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                ModernBackupRow(
+                    icon = Icons.Default.CloudUpload,
+                    title = "HORIZON VPN",
+                    subtitle = when (adguardState) {
+                        "Connected" -> "Connected • Secure"
+                        "Connecting" -> "Connecting..."
+                        else -> "Enhance your Digital Privacy"
+                    },
+                    isTop = true,
+                    isBottom = true,
+                    isOn = adguardState != "Disconnected",
+                    onClick = {
+                        if (adguardState == "Disconnected") {
+                            startVpnConnection("Adguard")
+                        } else {
+                            stopVpnConnection()
+                        }
+                    }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(15.dp))
+
+            Text(
+                text = "You agree to Bharath-App-studio",
+                fontSize = 12.sp,
+                color = Color(0xFF6E6E6E),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }
+
 
 @Composable
 fun SectionHeader(title: String) {
