@@ -2,6 +2,7 @@ package com.example.horizon
 
 import android.app.Activity
 import android.content.Intent
+import android.net.TrafficStats
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -11,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -44,7 +46,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // --- MODERN M3 REFINED PALETTE ---
-val CardPeach = Color(0xFFFFECB3)
+val CardPeach = Color(0xCCFFECB3)
 val AccentBrown = Color(0xCCFFCC80)
 val TextDark = Color(0xCC2D2724)
 val TextSub = Color(0xFF756B67)
@@ -71,6 +73,36 @@ class Ai : ComponentActivity() {
 fun HelloWorld() {
     val white = Color(0xFFFFFFFF)
 
+    var speedText by remember { mutableStateOf("0 KB/s") }
+    var speedProgress by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(Unit) {
+        var lastRxBytes = TrafficStats.getTotalRxBytes()
+        var lastTxBytes = TrafficStats.getTotalTxBytes()
+        while (true) {
+            delay(1000)
+            val currentRxBytes = TrafficStats.getTotalRxBytes()
+            val currentTxBytes = TrafficStats.getTotalTxBytes()
+
+            val rxBytes = if (lastRxBytes != TrafficStats.UNSUPPORTED.toLong()) (currentRxBytes - lastRxBytes).coerceAtLeast(0) else 0
+            val txBytes = if (lastTxBytes != TrafficStats.UNSUPPORTED.toLong()) (currentTxBytes - lastTxBytes).coerceAtLeast(0) else 0
+
+            val totalBytes = rxBytes + txBytes
+            lastRxBytes = currentRxBytes
+            lastTxBytes = currentTxBytes
+
+            val totalKbps = totalBytes / 1024f
+            val totalMbps = totalKbps / 1024f
+
+            speedText = when {
+                totalBytes < 1024 -> "$totalBytes B/s"
+                totalKbps < 1024 -> "${totalKbps.toInt()} KB/s"
+                else -> String.format(java.util.Locale.US, "%.1f MB/s", totalMbps)
+            }
+            speedProgress = (totalMbps / 5f).coerceIn(0f, 1f) // 5 MB/s as 100% for better visual flow
+        }
+    }
+
     // Layout
     Box(modifier = Modifier.fillMaxSize()) {
 
@@ -89,38 +121,52 @@ fun HelloWorld() {
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "",
-                    fontSize = 12.sp,
-                    color = white,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Normal,
-                    letterSpacing = 10.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
+            // Push sheet to bottom
+            Spacer(modifier = Modifier.weight(1f))
 
             // --- BOTTOM SHEET UI ---
-            VpnContent()
+            VpnContent(speedProgress = speedProgress)
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun VpnContent() {
+fun VpnContent(speedProgress: Float) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
 
     var adguardState by remember { mutableStateOf("Disconnected") }
     var pendingVpnType by remember { mutableStateOf("") }
+
+    val googleColors = listOf(
+        Color(0xFF8AB4F8), Color(0xFFF28B82), Color(0xFFFDD663),
+        Color(0xFF81C995), Color(0xFF669DF6)
+    )
+
+    var colorIndex by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(adguardState) {
+        if (adguardState != "Disconnected") {
+            while (true) {
+                delay(600)
+                colorIndex = (colorIndex + 1) % googleColors.size
+            }
+        }
+    }
+
+    val animatedColor by animateColorAsState(
+        targetValue = googleColors[colorIndex],
+        animationSpec = tween(durationMillis = 600),
+        label = "ColorAnimation"
+    )
+
+    // Smoothly animate the progress value
+    val smoothProgress by animateFloatAsState(
+        targetValue = speedProgress,
+        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+        label = "SmoothProgress"
+    )
 
     val vpnLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -188,13 +234,14 @@ fun VpnContent() {
         ) {
             if (adguardState != "Disconnected") {
                 LinearProgressIndicator(
+                    progress = { smoothProgress },
                     modifier = Modifier
                         .width(180.dp) // Control your width here
                         .height(8.dp) // Control your thickness here
                         .clip(RoundedCornerShape(1000.dp))
                         .align(Alignment.CenterHorizontally), // This centers it
-                    color = AccentBrown,
-                    trackColor = CardPeach.copy(alpha = 0.3f),
+                    color = Color(0xCCFFE082), // Light Orange (Amber 600)
+                    trackColor = Color(0xFFFFF3E0).copy(alpha = 0.2f),
                     strokeCap = StrokeCap.Round
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -333,10 +380,10 @@ fun ModernBackupRow(
                     )
                 } else {
                     Icon(
-                        imageVector = icon,
+                        painter = painterResource(id = R.drawable.horizon),
                         contentDescription = null,
-                        tint = TextDark,
-                        modifier = Modifier.size(22.dp)
+                        tint = Color.Unspecified,
+                        modifier = Modifier.size(25.dp)
                     )
                 }
             }

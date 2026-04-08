@@ -34,7 +34,6 @@ class OverlayActivity : ComponentActivity() {
                 ) {
                     // Prevent clicks on the content from closing the activity
                     Box(modifier = Modifier.clickable(enabled = false, onClick = {})) {
-                        VpnContent()
                     }
                 }
             }
