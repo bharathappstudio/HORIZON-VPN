@@ -5,11 +5,7 @@ plugins {
 
 android {
     namespace = "com.example.horizon"
-    compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
-    }
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.horizon"
@@ -21,9 +17,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("/Users/bharathv/StudioProjects/horizon.jks")
+            storePassword = "jarvisbharath07"
+            keyAlias = "key13"
+            keyPassword = "jarvisbharath07"
+        }
+    }
+    
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -52,6 +58,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
 
+    ///Users/bharathv/StudioProjects/horizon.jks
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
